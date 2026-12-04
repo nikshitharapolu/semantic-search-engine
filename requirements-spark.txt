@@ -1,0 +1,3 @@
+# Optional local ingestion job. Install after requirements.txt.
+pyspark==4.0.1
+pyarrow>=18

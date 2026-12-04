@@ -24,7 +24,7 @@ STATE_DATA_DIR = Path(
 @lru_cache(maxsize=1)
 def get_engine() -> HybridSearchEngine:
     return HybridSearchEngine(
-        str(BASE_DATA_DIR / "corpus.csv"),
+        os.getenv("RAG_CORPUS_PATH", str(BASE_DATA_DIR / "corpus.csv")),
         str(STATE_DATA_DIR / "uploaded_corpus.csv"),
         str(STATE_DATA_DIR / "index"),
     )

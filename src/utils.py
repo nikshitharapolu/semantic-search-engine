@@ -13,13 +13,21 @@ from tracing import traceable, inputs_without_self, retrieval_view
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 
+def read_corpus(path: str) -> pd.DataFrame:
+    corpus_path = Path(path)
+    if corpus_path.is_dir() or corpus_path.suffix == ".parquet":
+        # Spark's part-file order is not a stable document order for the index.
+        return pd.read_parquet(corpus_path).sort_values("doc_id", kind="stable").reset_index(drop=True)
+    return pd.read_csv(corpus_path)
+
+
 class HybridSearchEngine:
     def __init__(self, corpus_path: str, extra_corpus_path: str | None = None, index_dir: str | None = None):
-        frames = [pd.read_csv(corpus_path)]
+        frames = [read_corpus(corpus_path)]
         if extra_corpus_path:
             extra_path = Path(extra_corpus_path)
             if extra_path.exists() and extra_path.stat().st_size > 0:
-                frames.append(pd.read_csv(extra_path))
+                frames.append(read_corpus(str(extra_path)))
 
         self.df = pd.concat(frames, ignore_index=True, sort=False)
         self.df = self.df.drop_duplicates(subset=["doc_id"], keep="last").reset_index(drop=True)

@@ -1,0 +1,61 @@
+{
+  "completed_at": "2026-12-03T22:57:43.437804+00:00",
+  "execution": "local PySpark ingestion pipeline",
+  "spark_version": "4.0.1",
+  "spark_master": "local[2]",
+  "python_version": "3.13.2",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "input": "data/scientific/corpus.csv.gz",
+  "input_sha256": "a81de93859a26f5a9125ab66b2b6b8e137749918fa811df884257aaaa375f813",
+  "output_run": "data/prepared/scifact-20261203",
+  "parquet": "corpus.parquet",
+  "index": "index",
+  "deduplication": "Exact title + text equality, retaining the smallest document ID.",
+  "input_count": 5183,
+  "empty_removed_count": 0,
+  "duplicate_removed_count": 0,
+  "removed_count": 0,
+  "output_count": 5183,
+  "preparation_seconds": 5.41,
+  "index_build_seconds": 45.002,
+  "search_seconds": 0.073,
+  "total_seconds": 50.52,
+  "runtime_scope": "Includes Spark startup/shutdown, Parquet preparation, model loading, fresh index build and search. Excludes dependency installation.",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "indexed_document_count": 5183,
+  "query": "Exercise improves memory",
+  "search_results": [
+    {
+      "doc_id": "57574395",
+      "title": "Exercise-linked FNDC5/irisin rescues synaptic plasticity and memory defects in Alzheimer\u2019s models",
+      "hybrid_score": 0.9453555434643873
+    },
+    {
+      "doc_id": "2424794",
+      "title": "A neuroimaging investigation of the association between aerobic fitness, hippocampal volume, and memory performance in preadolescent children.",
+      "hybrid_score": 0.8767268615736445
+    },
+    {
+      "doc_id": "69045262",
+      "title": "Children's Exercise Physiology",
+      "hybrid_score": 0.8268888133990627
+    },
+    {
+      "doc_id": "2028532",
+      "title": "High-intensity functional exercise program and protein-enriched energy supplement for older persons dependent in activities of daily living: a randomised controlled trial.",
+      "hybrid_score": 0.7864461796094261
+    },
+    {
+      "doc_id": "3202143",
+      "title": "Insulin Signaling and Dietary Restriction Differentially Influence the Decline of Learning and Memory with Age",
+      "hybrid_score": 0.7697854495697465
+    }
+  ],
+  "api_verification": {
+    "entry_point": "POST /search with RAG_CORPUS_PATH and RAG_STATE_DATA_DIR targeting the published run",
+    "status_code": 200,
+    "saved_index_reused": true,
+    "top_document_id": "57574395",
+    "result_count": 3
+  }
+}

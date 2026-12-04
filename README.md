@@ -10,6 +10,7 @@ Search documents using BM25 keyword retrieval and MiniLM semantic embeddings, th
 
 - **Hybrid search:** adjustable fusion of keyword and semantic relevance.
 - **Document uploads:** PDF, TXT, and Markdown ingestion with persistent embedding caches.
+- **Local PySpark ingestion:** corpus cleaning to Parquet, followed by the existing index builder and a verification search.
 - **Guided RAG:** LangGraph evidence checks, one bounded query rewrite, explicit abstention, and visible execution traces.
 - **Local generation:** LangChain–Ollama integration with an extractive fallback.
 - **Deployment:** Streamlit interface, FastAPI endpoints, Docker, and Kubernetes configurations.
@@ -69,6 +70,69 @@ uvicorn api:app --app-dir src --reload --port 8000
 Open the API documentation at `http://localhost:8000/docs`.
 
 Endpoints include `/health`, `/search`, `/ask`, `/ask/guided`, and `/documents`.
+
+## Local PySpark ingestion
+
+The offline preparation job reads the existing bundled SciFact corpus, removes
+empty document bodies and exact title/body duplicates, and writes Parquet.
+It then passes that Parquet directory directly into `HybridSearchEngine`, builds
+the BM25/MiniLM index, and runs a search. Document IDs and quoted or multiline
+text are preserved. Duplicate content retains the smallest document ID.
+Conflicting IDs fail explicitly before indexing.
+
+From the repository root, with the base Python dependencies installed, use
+Java 17 and install the optional ingestion dependencies:
+
+```bash
+.venv/bin/python -m pip install -r requirements-spark.txt
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export SPARK_LOCAL_IP=127.0.0.1
+.venv/bin/python scripts/prepare_corpus_spark.py \
+  --input data/scientific/corpus.csv.gz \
+  --output-run data/prepared/scifact-run
+```
+
+The job uses a locally cached MiniLM model. Download it once while online if
+you have not already run the search engine:
+
+```bash
+.venv/bin/python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
+```
+
+Choose a new output directory for each run. A completed run contains
+`corpus.parquet/`, `index/`, and `report.json`, with counts, stage runtimes,
+input checksum, environment details, and search results. The run becomes
+available only after preparation, index construction, and search succeed.
+Generated datasets and indexes are ignored by Git. To prepare the original
+12-document local sample instead, pass `--input data/corpus.csv` and a query
+such as `--query "hybrid retrieval"`.
+
+To serve the prepared corpus through the existing local FastAPI `/search`
+endpoint, set the corpus and state directory to the completed run:
+
+```bash
+RAG_CORPUS_PATH=data/prepared/scifact-run/corpus.parquet \
+RAG_STATE_DATA_DIR=data/prepared/scifact-run \
+.venv/bin/uvicorn api:app --app-dir src --port 8000
+```
+
+Measured on this Apple Silicon Mac with PySpark 4.0.1, Java 17, Python 3.13.2,
+and `local[2]`: **5,183 input documents, 0 removed, 5,183 output documents**.
+Preparation took **5.410 s**, the fresh index build took **45.002 s**, and the
+verification search took **0.073 s**, for **50.520 s total**. The source was
+already clean under these rules. A six-row regression fixture separately
+verified removal of two empty bodies and one duplicate while preserving
+multiline text and meaningful whitespace differences.
+
+The query `Exercise improves memory` returned the exercise/irisin Alzheimer's
+models paper first. FastAPI also reopened the saved index and returned the same
+first document without recomputing corpus embeddings.
+[Measured run and API verification](docs/evidence/pyspark-ingestion.json).
+
+This is a **local PySpark ingestion pipeline**. The index builder still loads
+the prepared corpus into pandas and computes embeddings on one machine.
+These measurements cover pipeline execution with cached model weights and
+exclude dependency installation. The public interface uses OpenAlex discovery.
 
 ## AWS deployment demonstration
 
