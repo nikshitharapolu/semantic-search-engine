@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import resource
 import sys
 import tempfile
 import time
@@ -145,6 +146,12 @@ def run_pipeline(input_path: Path, output_run: Path, query: str, top_k: int) -> 
             "runtime_scope": "Includes Spark startup/shutdown, Parquet preparation, model loading, fresh index build and search. Excludes dependency installation.",
             "embedding_model": MODEL_NAME,
             "indexed_document_count": len(engine.df),
+            "parquet_bytes": sum(path.stat().st_size for path in (staging / "corpus.parquet").rglob("*") if path.is_file()),
+            "index_bytes": sum(path.stat().st_size for path in (staging / "index").rglob("*") if path.is_file()),
+            "peak_python_rss_mib": round(
+                resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1024 ** 2 if sys.platform == "darwin" else 1024), 1
+            ),
+            "memory_scope": "Peak Python process resident memory. Excludes the separate Spark JVM and device-managed allocations.",
             "query": query,
             "search_results": results[["doc_id", "title", "hybrid_score"]].to_dict("records"),
         }

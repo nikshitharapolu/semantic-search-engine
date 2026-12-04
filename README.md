@@ -134,6 +134,63 @@ the prepared corpus into pandas and computes embeddings on one machine.
 These measurements cover pipeline execution with cached model weights and
 exclude dependency installation. The public interface uses OpenAlex discovery.
 
+### Expand the local collection
+
+The resumable collector keeps all 5,183 SciFact seed documents and adds enough
+OpenAlex documents to reach a target of 20,000 input rows. New documents are
+allocated approximately evenly across Computer Science, Engineering, Medicine,
+and Social Sciences using OpenAlex's primary field classification.
+
+```bash
+.venv/bin/python scripts/collect_research_corpus.py \
+  --output-dir data/collections/research-20k --target 20000
+
+.venv/bin/python scripts/prepare_corpus_spark.py \
+  --input data/collections/research-20k/corpus.csv.gz \
+  --output-run data/prepared/research-20k \
+  --query "self attention transformer"
+```
+
+Use the Java 17 setup above before running the Spark command. Collection needs
+internet access. Preparation and indexing use the downloaded corpus and cached
+embedding model locally. The prepared run can be served with the same
+`RAG_CORPUS_PATH` and `RAG_STATE_DATA_DIR` configuration shown above.
+
+Selection uses citation-ranked English works published in 2015–2025 with
+available abstracts and excludes records marked retracted. Publication types
+include articles, conference papers, reviews, preprints and other research works.
+This is a convenience collection for ingestion and search, rather than a
+representative literature sample or a labeled retrieval benchmark.
+
+The collector uses keyless OpenAlex list/filter requests, 100 records per page,
+and at least one second between successive page requests. Each subject stays
+within the documented 10,000-result basic-paging depth. HTTP failures retain
+completed page checkpoints. Repeat the identical collection command to resume.
+A changed target or seed requires a new collection directory.
+
+`plan.json` records the seed checksum, quotas and filters. `pages/*.json` records
+request URLs, retrieval times and normalized metadata. `collection.json` records
+counts and the final corpus checksum. Titles, abstracts, author names, dates,
+venues and source links are retained where supplied. Author lists are serialized
+as JSON strings in the CSV/Parquet representation. Metadata comes from OpenAlex,
+and abstracts retain their upstream rights. Original seed attribution is in
+`data/scientific/README.md`. Downloaded corpora and checkpoints are ignored by Git.
+
+Spark reports the actual cleaned output count, which may be below the raw target
+after content deduplication. It also reports Parquet/index file sizes and peak
+Python resident memory, with the separate Spark JVM and device allocations
+excluded from that memory measurement.
+
+The measured expansion collected **20,000 raw documents**, including the
+5,183-document seed and 14,817 OpenAlex additions. Spark removed **22 exact
+duplicates**, leaving **19,978 indexed documents**. Preparation took **6.180 s**,
+index construction **138.880 s**, and the first search **1.494 s**, totaling
+**146.693 s** after collection. Collection itself took **303.451 s**.
+Parquet files totaled **20,197,562 bytes**, and the saved index totaled
+**30,686,524 bytes**. Peak Python resident memory was **1,257.1 MiB** with
+the separate Spark JVM and device allocations excluded.
+[Expanded collection and API checks](docs/evidence/expanded-corpus.json).
+
 ## AWS deployment demonstration
 
 The FastAPI backend has been deployed and verified on **AWS ECS Fargate** using

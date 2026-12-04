@@ -1,0 +1,166 @@
+{
+  "scope": "Local collection expansion and operational smoke checks. Does not measure retrieval accuracy or change the public OpenAlex discovery path.",
+  "collection": {
+    "completed_at": "2026-12-04T00:34:00.122891+00:00",
+    "seed_document_count": 5183,
+    "added_document_count": 14817,
+    "input_count": 20000,
+    "added_by_primary_field": {
+      "Computer Science": 3705,
+      "Engineering": 3704,
+      "Medicine": 3704,
+      "Social Sciences": 3704
+    },
+    "cached_pages_used": 152,
+    "requests_this_attempt": 152,
+    "collection_seconds_this_attempt": 303.451,
+    "corpus_sha256": "67ca0073c577f12474a5b6c047b774f57006555c817022eea4f1fead0b933019",
+    "seed_sha256": "a81de93859a26f5a9125ab66b2b6b8e137749918fa811df884257aaaa375f813",
+    "access": "Keyless OpenAlex list/filter requests",
+    "sampling": "Citation-ranked English works with available abstracts, published 2015\u20132025, excluding known retractions.",
+    "scope": "Convenience collection for local ingestion and search. Not a representative sample or a labeled retrieval benchmark.",
+    "provenance": "Original seed attribution remains in data/scientific/README.md. New metadata comes from OpenAlex; abstracts retain their upstream rights.",
+    "page_provenance": "pages/*.json contains request URLs, retrieval times and normalized records."
+  },
+  "pipeline": {
+    "completed_at": "2026-12-04T00:44:30.344021+00:00",
+    "execution": "local PySpark ingestion pipeline",
+    "spark_version": "4.0.1",
+    "spark_master": "local[2]",
+    "python_version": "3.13.2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "input": "data/collections/openalex-20k-20261203/corpus.csv.gz",
+    "input_sha256": "67ca0073c577f12474a5b6c047b774f57006555c817022eea4f1fead0b933019",
+    "output_run": "data/prepared/research-20k-20261203",
+    "parquet": "corpus.parquet",
+    "index": "index",
+    "deduplication": "Exact title + text equality, retaining the smallest document ID.",
+    "input_count": 20000,
+    "empty_removed_count": 0,
+    "duplicate_removed_count": 22,
+    "removed_count": 22,
+    "output_count": 19978,
+    "preparation_seconds": 6.18,
+    "index_build_seconds": 138.88,
+    "search_seconds": 1.494,
+    "total_seconds": 146.693,
+    "runtime_scope": "Includes Spark startup/shutdown, Parquet preparation, model loading, fresh index build and search. Excludes dependency installation.",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "indexed_document_count": 19978,
+    "parquet_bytes": 20197562,
+    "index_bytes": 30686524,
+    "peak_python_rss_mib": 1257.1,
+    "memory_scope": "Peak Python process resident memory. Excludes the separate Spark JVM and device-managed allocations.",
+    "query": "self attention transformer",
+    "search_results": [
+      {
+        "doc_id": "W3187418919",
+        "title": "A Survey on Vision Transformer",
+        "hybrid_score": 0.9696320020188014
+      },
+      {
+        "doc_id": "W3022265721",
+        "title": "Quantifying Attention Flow in Transformers",
+        "hybrid_score": 0.9544481407383336
+      },
+      {
+        "doc_id": "W3033529678",
+        "title": "Conv-Linformer: Boosting Linformer's Performance with Convolution in Small-Scale Settings",
+        "hybrid_score": 0.9530719130007845
+      },
+      {
+        "doc_id": "W3101045333",
+        "title": "MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers",
+        "hybrid_score": 0.9269826368386123
+      },
+      {
+        "doc_id": "W4313007769",
+        "title": "CSWin Transformer: A General Vision Transformer Backbone with Cross-Shaped Windows",
+        "hybrid_score": 0.9237769590468435
+      }
+    ]
+  },
+  "api_checks": [
+    {
+      "subject": "computer_science",
+      "query": "self attention transformer",
+      "status_code": 200,
+      "seconds": 1.454,
+      "papers": [
+        {
+          "id": "W3187418919",
+          "title": "A Survey on Vision Transformer"
+        },
+        {
+          "id": "W3022265721",
+          "title": "Quantifying Attention Flow in Transformers"
+        },
+        {
+          "id": "W3033529678",
+          "title": "Conv-Linformer: Boosting Linformer's Performance with Convolution in Small-Scale Settings"
+        }
+      ]
+    },
+    {
+      "subject": "engineering",
+      "query": "perovskite solar cell efficiency",
+      "status_code": 200,
+      "seconds": 0.041,
+      "papers": [
+        {
+          "id": "W3045599769",
+          "title": "High-Efficiency Perovskite Solar Cells"
+        },
+        {
+          "id": "W2587733592",
+          "title": "The rapid evolution of highly efficient perovskite solar cells"
+        },
+        {
+          "id": "W2778746525",
+          "title": "The Dawn of Lead\u2010Free Perovskite Solar Cell: Highly Stable Double Perovskite Cs 2 AgBiBr 6 Film"
+        }
+      ]
+    },
+    {
+      "subject": "medicine",
+      "query": "exercise memory",
+      "status_code": 200,
+      "seconds": 0.032,
+      "papers": [
+        {
+          "id": "57574395",
+          "title": "Exercise-linked FNDC5/irisin rescues synaptic plasticity and memory defects in Alzheimer\u2019s models"
+        },
+        {
+          "id": "2424794",
+          "title": "A neuroimaging investigation of the association between aerobic fitness, hippocampal volume, and memory performance in preadolescent children."
+        },
+        {
+          "id": "69045262",
+          "title": "Children's Exercise Physiology"
+        }
+      ]
+    },
+    {
+      "subject": "social_sciences",
+      "query": "remote work productivity",
+      "status_code": 200,
+      "seconds": 0.035,
+      "papers": [
+        {
+          "id": "W2999099995",
+          "title": "Work\u2010from\u2010anywhere: The productivity effects of geographic flexibility"
+        },
+        {
+          "id": "W3153933556",
+          "title": "Work From Home During the COVID-19 Outbreak: The Impact on Employees\u2019 Remote Work Productivity, Engagement, and Stress"
+        },
+        {
+          "id": "W2899096530",
+          "title": "Systematically reviewing remote e-workers\u2019 well-being at work: a multidimensional approach"
+        }
+      ]
+    }
+  ],
+  "saved_index_reused": true
+}
