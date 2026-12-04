@@ -9,8 +9,9 @@ from openalex_search import CatalogUnavailableError
 
 
 def create_engine():
-    from prepared_search import PreparedSearchEngine
-    return PreparedSearchEngine()
+    from openalex_search import OpenAlexSearchEngine
+    from spark_embedding_cache import load_optional_cache
+    return OpenAlexSearchEngine(embedding_cache=load_optional_cache())
 
 
 def records(frame):

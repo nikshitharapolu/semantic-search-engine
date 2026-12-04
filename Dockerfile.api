@@ -7,7 +7,6 @@ RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/wh
 RUN HF_HUB_OFFLINE=0 TRANSFORMERS_OFFLINE=0 python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 COPY src ./src
 COPY data/scientific ./data/scientific
-COPY data/public-corpus ./data/public-corpus
 RUN groupadd -g 10001 app && useradd -u 10001 -g app -M app
 USER 10001:10001
 EXPOSE 8000

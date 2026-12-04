@@ -128,14 +128,16 @@ class Candidates:
     frame: pd.DataFrame
     tokens: list
     embeddings: np.ndarray
+    embedding_cache_hits: int = 0
 
 
 class OpenAlexSearchEngine:
     collection = COLLECTION
 
-    def __init__(self, model=None, fetcher=fetch_works):
+    def __init__(self, model=None, fetcher=fetch_works, embedding_cache=None):
         self.model = model
         self.fetcher = fetcher
+        self.embedding_cache = embedding_cache
         self._cache = OrderedDict()
         self._lock = threading.Lock()
         self._last_fetch = 0.0
@@ -163,17 +165,28 @@ class OpenAlexSearchEngine:
                 rows = self.fetcher(query, subject)
                 frame = pd.DataFrame(rows)
                 tokens = [preprocess(row['title'] + ' ' + row['text']) or ['__untokenized__'] for row in rows]
+                cache_hits = 0
                 if rows:
                     if self.model is None:
                         from sentence_transformers import SentenceTransformer
                         from utils import MODEL_NAME
                         self.model = SentenceTransformer(MODEL_NAME)
-                    embeddings = self.model.encode([row['title'] + ' ' + row['text'] for row in rows],
-                                                   convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False)
+                    embeddings = None
+                    if self.embedding_cache is not None:
+                        try:
+                            embeddings, cache_hits = self.embedding_cache.encode_candidates(rows, self.model)
+                        except (OSError, ValueError, IndexError):
+                            # A cache failure must not block or narrow live discovery.
+                            self.embedding_cache = None
+                    if embeddings is None:
+                        embeddings = self.model.encode(
+                            [row['title'] + ' ' + row['text'] for row in rows],
+                            convert_to_numpy=True, normalize_embeddings=True, show_progress_bar=False,
+                        )
                 else:
                     frame = pd.DataFrame(columns=['doc_id','title','text','category','source'])
                     embeddings = np.empty((0, 0))
-                cached = Candidates(time.monotonic(), frame, tokens, embeddings)
+                cached = Candidates(time.monotonic(), frame, tokens, embeddings, cache_hits)
                 self._cache[key] = cached
                 self._cache.move_to_end(key)
                 while len(self._cache) > CACHE_ENTRIES:
@@ -195,7 +208,10 @@ class OpenAlexSearchEngine:
             frame['bm25_score'] = lexical
             frame['semantic_score'] = semantic
             frame['hybrid_score'] = alpha * self.minmax(lexical) + (1-alpha) * self.minmax(semantic)
-            return frame.sort_values('hybrid_score', ascending=False, kind='stable').head(top_k).reset_index(drop=True)
+            result = frame.sort_values('hybrid_score', ascending=False, kind='stable').head(top_k).reset_index(drop=True)
+            result.attrs["embedding_cache_hits"] = cached.embedding_cache_hits
+            result.attrs["candidate_count"] = len(cached.frame)
+            return result
 
 
 class SubjectSearch:
@@ -205,8 +221,14 @@ class SubjectSearch:
     def __init__(self, engine, subject):
         self.engine, self.subject = engine, subject
         self.tokenized_corpus = []
+        self.collection = dict(COLLECTION)
 
     def search(self, query, alpha=0.5, top_k=5):
         frame = self.engine.search(query, alpha=alpha, top_k=top_k, subject=self.subject)
+        self.collection = {
+            **COLLECTION,
+            "embedding_cache_hits": frame.attrs.get("embedding_cache_hits", 0),
+            "candidate_count": frame.attrs.get("candidate_count", 0),
+        }
         self.tokenized_corpus = [preprocess(str(row['title']) + ' ' + str(row['text'])) for row in frame.to_dict('records')]
         return frame

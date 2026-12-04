@@ -1,7 +1,8 @@
 # Hybrid Search — React + TypeScript
 
-A research frontend for the packaged PySpark-prepared research collection.
-Package a completed run using the repository README before starting the app.
+A research frontend for broad OpenAlex discovery with an optional Spark-prepared
+embedding cache. Cached vectors are reused for exact matching papers. Live
+candidates outside that cache are encoded normally.
 Standalone mode uses the
 FastAPI `/research/search` and `/research/ask/guided` routes. Original `/search`
 and `/ask/guided` routes retain their sample/upload corpus. Uses strict TypeScript,
@@ -74,11 +75,10 @@ streamlit run src/app.py
 ```
 
 Community Cloud should track `main`, with `src/app.py` as its entry point. A push
-to that branch triggers redeployment. Commit the packaged `data/public-corpus/`
-artifacts with the source and rebuilt frontend. Reboot the hosted app after
-deployment so the running process loads the prepared backend and collection.
-This mode loads saved Parquet documents and precomputed embeddings, shared
-through Streamlit's resource cache. Search requests use the packaged collection.
+to that branch triggers redeployment. Include `data/public-corpus/` when using
+the optional Spark embedding cache. Reboot the hosted app after deployment so
+its process loads the updated backend. Search requests query OpenAlex and rank
+the live candidate pool, using cached vectors where available.
 Resource limits and sleep behavior of the free hosting still apply.
 The prior Python-widget interface is retained at `src/legacy_app.py` for local use.
 

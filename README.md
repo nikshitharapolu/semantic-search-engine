@@ -4,7 +4,7 @@ Search documents using BM25 keyword retrieval and MiniLM semantic embeddings, th
 
 **[Live Demo](https://semantic-search-engine-nr.streamlit.app/)**
 
-> The website searches a saved research collection prepared by the local PySpark pipeline. BM25 and MiniLM rank the prepared documents, with subject filters, available publication metadata and source links. Guided evidence selects a retrieved abstract or abstains. Package a completed ingestion run and its index before publishing.
+> The website discovers papers through OpenAlex and reranks up to 40 live candidates. An optional Spark-prepared embedding cache reuses exact matching document vectors. Papers outside the cached collection are encoded normally. Both Hybrid Search and Guided Evidence use this broad discovery path.
 
 ## Features
 
@@ -192,9 +192,10 @@ Parquet files totaled **20,197,562 bytes**, and the saved index totaled
 the separate Spark JVM and device allocations excluded.
 [Expanded collection and API checks](docs/evidence/expanded-corpus.json).
 
-### Connect the prepared collection to the website
+### Use Spark embeddings with broad website search
 
-Package your verified expanded run from the repository root:
+Optionally package your verified expanded run from the repository root. If the
+package already exists, reuse it:
 
 ```bash
 .venv/bin/python scripts/package_public_corpus.py \
@@ -211,29 +212,33 @@ corpus and copies the prepared files into `data/public-corpus/`. It also records
 the input count, removal count, preparation date, and per-file checksums.
 This package is approximately 51 MB for the verified 19,978-document run.
 
-Commit `data/public-corpus/` together with the source and rebuilt
-`frontend/streamlit_build/` assets so Streamlit can access the prepared index.
+To enable the optional cache on Streamlit, include `data/public-corpus/` with
+the source and rebuilt `frontend/streamlit_build/` assets.
 The raw downloads and local run directories remain under the existing ignored
 paths. For a subsequent package, move the previous `data/public-corpus/` aside
 before running the packaging command with a new completed run.
 
-Website startup loads the saved index once through `st.cache_resource`.
-Incompatible or missing artifacts produce an error requesting a fresh package.
-The embedding model must be available in the host's model cache or downloaded
-on its first startup. The complete Spark preparation step runs locally before
-publication. Website requests rank the prepared documents and apply the
-selected subject filter.
+Uncached questions first query OpenAlex with the selected subject. For each live
+candidate, the cache checks the exact title-plus-abstract embedding input.
+Matching documents reuse saved MiniLM vectors. New or changed documents receive
+fresh vectors and remain eligible for ranking. Metadata and links come from
+the live catalog. Missing or invalid cache artifacts leave live discovery
+available through ordinary candidate encoding.
 
-The page identifies this as a saved PySpark-prepared collection. Available
-filters cover Computer Science, Engineering, Medicine / biomedical, and Social
-Sciences. The biomedical filter includes the SciFact seed. This snapshot's
-OpenAlex supplement covers citation-ranked English works from 2015–2025.
-Publication metadata is shown where supplied by the source.
+The cache uses memory-mapped vectors and a compact content-hash lookup. It
+avoids constructing a full local BM25 index for website requests. Streamlit
+shares the discovery engine across sessions and reloads it when the package
+manifest changes. Each response's `collection` object includes `candidate_count`
+and `embedding_cache_hits` for the most recent catalog lookup. These counts
+describe encoding reuse, rather than a measured speed improvement.
+
+The 2015–2025 publication window belongs only to the optional cached snapshot.
+Website searches retain OpenAlex's broader subject and publication coverage.
 
 Before publication, check both modes, subject filters, paper links, and copied
 references in the local preview. Hosting memory use still needs verification
 on Community Cloud. After pushing the package and rebuilt frontend, reboot the
-Streamlit app so its process loads the new backend and cached collection.
+Streamlit app so its process loads broad discovery and the optional cache.
 
 ## AWS deployment demonstration
 
@@ -249,8 +254,8 @@ on-demand demonstration, separate from the Streamlit demo.
 The evidence explorer provides typed search requests, ranked passage cards,
 retrieval controls and a guided RAG workflow trace. The public Streamlit app
 hosts it through a Python component bridge; standalone local development uses
-FastAPI. Both interfaces search the packaged PySpark-prepared collection through
-the same research request handler. The original sample/upload routes remain
+FastAPI. Both interfaces use OpenAlex discovery with an optional Spark embedding
+cache through the same research handler. The original sample/upload routes remain
 available locally.
 
 ### Research workflow
@@ -265,11 +270,11 @@ available locally.
 5. Insufficient-evidence responses retain closest matches for exploration.
    Title-only records cannot serve as guided evidence.
 
-Search requests use the saved corpus and prebuilt embeddings on the app server.
-Subject filters use the OpenAlex primary-field labels stored during collection.
-The biomedical filter also includes the original SciFact seed. Rankings are
-normalized against the prepared corpus. Publication details should be verified
-at the original source. Questions and responses are handled in memory.
+Search terms are sent to OpenAlex. Subject filters apply to the catalog query.
+Hybrid ranking covers the live candidate pool of up to 40 works. Available
+Spark-prepared vectors can be reused for exact content matches within that pool.
+The cached collection does not limit which papers the catalog can return.
+Publication details should be verified at the original source.
 
 The standalone research routes are `/research/search` and `/research/ask/guided`.
 They accept `subject`: `all`, `computer-science`, `engineering`, `life-sciences`,

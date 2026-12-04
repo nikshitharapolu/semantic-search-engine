@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 import sys
 
-# Public searches use the packaged Spark-prepared collection.
+# OpenAlex discovery can reuse embeddings from the optional Spark-prepared cache.
 os.environ['LANGSMITH_TRACING'] = 'false'
 os.environ['LANGCHAIN_TRACING_V2'] = 'false'
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -24,7 +24,7 @@ if not (assets / 'index.html').is_file():
 
 @st.cache_resource(max_entries=1)
 def public_engine(collection_version: str):
-    # Streamlit uses the manifest text as a cache key for the loaded collection.
+    # The manifest text versions the optional embedding cache.
     from public_search import create_engine
     return create_engine()
 

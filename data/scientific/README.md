@@ -1,8 +1,9 @@
 # Bundled SciFact regression collection
 
 5,183 titles and abstracts from SciFact, packaged from the BEIR SciFact corpus.
-The public app serves a larger Spark-prepared collection that includes this
-SciFact seed. This original package supports reproducible regression checks.
+The public app discovers papers through OpenAlex and can reuse embeddings
+from a Spark-prepared cache containing this seed. This original package
+supports reproducible regression checks.
 This is a fixed research collection, primarily biomedical, not a current or
 comprehensive literature index. Some records may be other publication types.
 
@@ -41,6 +42,6 @@ a `SciFact` category is added, and the CSV is gzip-compressed with a fixed
 timestamp. MiniLM embeddings of title + abstract are packaged without changing
 the corpus order. `manifest.json` records the corpus fingerprint and SHA-256
 hashes of both artifacts. These embeddings support offline SciFact regression
-checks. The public collection is packaged separately from a completed Spark run.
+checks. The optional public embedding cache is packaged from a completed Spark run.
 
 The sample corpus, private uploads and benchmark queries remain separate.

@@ -94,3 +94,62 @@ class PreparedSearchTests(TestCase):
         self.assertEqual(result["authors"], ["Researcher"])
         self.assertEqual(result["publication_year"], 2024)
         self.assertIsNone(result["source_url"])
+
+    def test_live_discovery_includes_uncached_and_changed_papers(self):
+        from openalex_search import OpenAlexSearchEngine
+        from spark_embedding_cache import SparkEmbeddingCache
+        destination = self.directory / "public"
+        package_run(self.source_run(), destination)
+        cache = SparkEmbeddingCache(destination)
+        rows = [
+            {"doc_id":"W1", "title":"Attention", "text":"Transformers use attention.", "source":"OpenAlex"},
+            {"doc_id":"W2", "title":"Solar cells", "text":"An updated abstract about solar cells.", "source":"OpenAlex"},
+            {"doc_id":"Wnew", "title":"New discovery", "text":"A paper outside the local collection.", "source":"OpenAlex"},
+        ]
+        self.model.reset_mock()
+        engine = OpenAlexSearchEngine(model=self.model, fetcher=Mock(return_value=rows), embedding_cache=cache)
+        response = handle_request({
+            "id":"live", "path":"/search", "payload":{"query":"attention", "top_k":5},
+        }, lambda: engine)["body"]
+        self.assertEqual({row["doc_id"] for row in response["results"]}, {"W1", "W2", "Wnew"})
+        self.assertEqual(response["collection"]["name"], "OpenAlex")
+        self.assertEqual(response["collection"]["embedding_cache_hits"], 1)
+        self.assertEqual(response["collection"]["candidate_count"], 3)
+        # The unchanged cached paper is skipped, while both other candidates
+        # are encoded together. The final model call encodes the query.
+        encoded = self.model.encode.call_args_list[0].args[0]
+        self.assertEqual(len(encoded), 2)
+        self.assertTrue(any("updated abstract" in text for text in encoded))
+        self.assertTrue(any("outside the local collection" in text for text in encoded))
+
+    def test_default_website_engine_is_live_even_without_a_package(self):
+        from openalex_search import OpenAlexSearchEngine
+        from public_search import create_engine
+        with patch("spark_embedding_cache.load_optional_cache", return_value=None):
+            engine = create_engine()
+        self.assertIsInstance(engine, OpenAlexSearchEngine)
+        self.assertIsNone(engine.embedding_cache)
+
+    def test_invalid_optional_cache_does_not_block_discovery(self):
+        from spark_embedding_cache import load_optional_cache
+        destination = self.directory / "public"
+        package_run(self.source_run(), destination)
+        with (destination / "index/embeddings.npy").open("ab") as handle:
+            handle.write(b"changed")
+        with self.assertLogs("spark_embedding_cache", level="WARNING"):
+            self.assertIsNone(load_optional_cache(destination))
+
+    def test_runtime_cache_failure_keeps_all_live_candidates(self):
+        from openalex_search import OpenAlexSearchEngine
+        broken_cache = Mock()
+        broken_cache.encode_candidates.side_effect = ValueError("incompatible cache")
+        rows = [{"doc_id":"Wnew", "title":"Attention", "text":"New transformer research.", "source":"OpenAlex"}]
+        engine = OpenAlexSearchEngine(
+            model=self.model, fetcher=Mock(return_value=rows), embedding_cache=broken_cache,
+        )
+        response = handle_request({
+            "id":"live", "path":"/search", "payload":{"query":"attention"},
+        }, lambda: engine)["body"]
+        self.assertEqual(response["results"][0]["doc_id"], "Wnew")
+        self.assertEqual(response["collection"]["embedding_cache_hits"], 0)
+        self.assertIsNone(engine.embedding_cache)

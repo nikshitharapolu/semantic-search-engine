@@ -25,30 +25,36 @@ def file_digest(path):
     return digest.hexdigest()
 
 
+def verify_package(directory):
+    directory = Path(directory).resolve()
+    manifest_path = directory / "collection.json"
+    if not manifest_path.is_file():
+        raise ValueError("Prepared collection missing. Run scripts/package_public_corpus.py to create it.")
+    manifest = json.loads(manifest_path.read_text())
+    if manifest.get("version") != 1 or not isinstance(manifest.get("files"), dict):
+        raise ValueError("Unsupported prepared collection manifest.")
+    required = {"index/embeddings.npy", "index/manifest.json", "preparation.json"}
+    if not required.issubset(manifest["files"]):
+        raise ValueError("Prepared collection manifest is incomplete.")
+    parquet_files = set()
+    for relative, expected in manifest["files"].items():
+        path = (directory / relative).resolve()
+        if not path.is_relative_to(directory):
+            raise ValueError("Invalid prepared collection artifact path.")
+        if not path.is_file() or file_digest(path) != expected:
+            raise ValueError("Prepared collection integrity check failed. Repackage the pipeline output.")
+        if relative.startswith("corpus.parquet/") and path.suffix == ".parquet":
+            parquet_files.add(path)
+    actual_parquet = set((directory / "corpus.parquet").resolve().glob("*.parquet"))
+    if not parquet_files or parquet_files != actual_parquet:
+        raise ValueError("Prepared Parquet files do not match the package manifest.")
+    return manifest
+
+
 class PreparedSearchEngine:
     def __init__(self, directory=PUBLIC_CORPUS):
         directory = Path(directory).resolve()
-        manifest_path = directory / "collection.json"
-        if not manifest_path.is_file():
-            raise ValueError("Prepared collection missing. Run scripts/package_public_corpus.py before starting the website.")
-        manifest = json.loads(manifest_path.read_text())
-        if manifest.get("version") != 1 or not isinstance(manifest.get("files"), dict):
-            raise ValueError("Unsupported prepared collection manifest.")
-        required = {"index/embeddings.npy", "index/manifest.json", "preparation.json"}
-        if not required.issubset(manifest["files"]):
-            raise ValueError("Prepared collection manifest is incomplete.")
-        parquet_files = set()
-        for relative, expected in manifest["files"].items():
-            path = (directory / relative).resolve()
-            if not path.is_relative_to(directory):
-                raise ValueError("Invalid prepared collection artifact path.")
-            if not path.is_file() or file_digest(path) != expected:
-                raise ValueError("Prepared collection integrity check failed. Repackage the pipeline output.")
-            if relative.startswith("corpus.parquet/") and path.suffix == ".parquet":
-                parquet_files.add(path)
-        actual_parquet = set((directory / "corpus.parquet").resolve().glob("*.parquet"))
-        if not parquet_files or parquet_files != actual_parquet:
-            raise ValueError("Prepared Parquet files do not match the package manifest.")
+        manifest = verify_package(directory)
         from utils import HybridSearchEngine
         self.engine = HybridSearchEngine(
             str(directory / "corpus.parquet"),
