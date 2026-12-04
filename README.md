@@ -71,6 +71,67 @@ Open the API documentation at `http://localhost:8000/docs`.
 
 Endpoints include `/health`, `/search`, `/ask`, `/ask/guided`, and `/documents`.
 
+## Local Airflow index workflow
+
+[Verified success and failure runs](docs/evidence/airflow-recovery.json) on December 4, 2026 used 5,183 documents. The failed smoke check blocked publication, and the previous index remained byte-for-byte unchanged and searchable.
+
+
+The `scientific_index` DAG runs three dependent tasks. The first invokes the
+existing PySpark preparation and MiniLM/BM25 index pipeline in the project's
+Python environment. The second reloads the candidate's prebuilt index and checks
+that the smoke search returns the expected top document. The third atomically
+switches `data/prepared/current` to the validated run.
+
+Each DAG run has its own candidate directory. A failed smoke search skips
+publication and leaves the previous pointer and index available. Earlier runs
+remain on disk. The DAG permits one active run at a time.
+
+Install Airflow in a separate environment from the search application. The
+commands below use Python 3.13 and Java 17.
+
+```bash
+python3 -m venv .airflow-venv
+.airflow-venv/bin/pip install -r requirements-airflow.txt \
+  --constraint https://raw.githubusercontent.com/apache/airflow/constraints-3.1.3/constraints-3.13.txt
+export AIRFLOW_HOME="$PWD/.airflow"
+export AIRFLOW__CORE__DAGS_FOLDER="$PWD/dags"
+export AIRFLOW__CORE__LOAD_EXAMPLES=False
+export RAG_PIPELINE_PYTHON="$PWD/.venv/bin/python"
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export SPARK_LOCAL_IP=127.0.0.1
+.airflow-venv/bin/airflow db migrate
+.airflow-venv/bin/airflow dags test scientific_index
+```
+
+The defaults use the bundled scientific corpus and `Exercise improves memory`
+with expected top document `57574395`. To demonstrate a failed smoke search,
+run the same DAG with an intentionally invalid expected document.
+
+```bash
+.airflow-venv/bin/airflow dags test scientific_index \
+  --conf '{"expected_top_id":"deliberately-missing-document"}'
+readlink data/prepared/current
+```
+
+For an automated success/failure sequence that also compares the previous
+embedding file byte-for-byte and searches it after failure, run
+`.airflow-venv/bin/python scripts/verify_airflow_recovery.py` with the same
+environment settings.
+
+To see the local DAG UI, run `.airflow-venv/bin/airflow standalone` and use the
+address and credentials printed in its terminal. To serve a published run,
+start or restart the API with the existing prepared-corpus configuration.
+
+```bash
+RAG_CORPUS_PATH=data/prepared/current/corpus.parquet \
+RAG_STATE_DATA_DIR=data/prepared/current \
+.venv/bin/uvicorn api:app --app-dir src --port 8000
+```
+
+A running API keeps its loaded index until restarted. This local demonstration
+covers safe publication and continued availability of the previous index after
+a failed candidate.
+
 ## Local PySpark ingestion
 
 The offline preparation job reads the existing bundled SciFact corpus, removes

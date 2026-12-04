@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-12-04",
+  "airflow_version": "3.1.3",
+  "successful_dag_run": "success",
+  "injected_smoke_failure_dag_run": "failed",
+  "failed_run_tasks": {
+    "prepare_and_build": "success",
+    "publish": "upstream_failed",
+    "smoke_search": "failed"
+  },
+  "previous_index_unchanged": true,
+  "previous_index_search_passed": true,
+  "indexed_documents": 5183,
+  "query": "Exercise improves memory",
+  "expected_top_document": "57574395",
+  "scope": "Real local DAG executions with PySpark and MiniLM/BM25. API processes retain their loaded index until restarted."
+}

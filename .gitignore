@@ -35,3 +35,7 @@ reports/*.csv
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+
+# Local Airflow runtime
+.airflow/
+.airflow-venv/
