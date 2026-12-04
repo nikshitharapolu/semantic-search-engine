@@ -4,7 +4,7 @@ Search documents using BM25 keyword retrieval and MiniLM semantic embeddings, th
 
 **[Live Demo](https://semantic-search-engine-nr.streamlit.app/)**
 
-> The public interface discovers papers across subjects through OpenAlex and reranks up to 40 candidates with BM25 and MiniLM. It shows available authors, year, venue, abstracts and paper links. Guided evidence selects a retrieved abstract or abstains; it does not verify scientific claims. Original local API routes still support sample/upload search and Ollama-generated answers.
+> The website searches a saved research collection prepared by the local PySpark pipeline. BM25 and MiniLM rank the prepared documents, with subject filters, available publication metadata and source links. Guided evidence selects a retrieved abstract or abstains. Package a completed ingestion run and its index before publishing.
 
 ## Features
 
@@ -132,7 +132,8 @@ first document without recomputing corpus embeddings.
 This is a **local PySpark ingestion pipeline**. The index builder still loads
 the prepared corpus into pandas and computes embeddings on one machine.
 These measurements cover pipeline execution with cached model weights and
-exclude dependency installation. The public interface uses OpenAlex discovery.
+exclude dependency installation. A completed run can be packaged for the website
+using the steps below.
 
 ### Expand the local collection
 
@@ -191,6 +192,49 @@ Parquet files totaled **20,197,562 bytes**, and the saved index totaled
 the separate Spark JVM and device allocations excluded.
 [Expanded collection and API checks](docs/evidence/expanded-corpus.json).
 
+### Connect the prepared collection to the website
+
+Package your verified expanded run from the repository root:
+
+```bash
+.venv/bin/python scripts/package_public_corpus.py \
+  --run-dir data/prepared/20261204T005224Z-fd2afa4b
+npm --prefix frontend test
+npm --prefix frontend run build:streamlit
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/streamlit run src/app.py
+```
+
+Use the Java 17 environment settings above for the Spark regression checks.
+The packaging command verifies that the saved embeddings match the Parquet
+corpus and copies the prepared files into `data/public-corpus/`. It also records
+the input count, removal count, preparation date, and per-file checksums.
+This package is approximately 51 MB for the verified 19,978-document run.
+
+Commit `data/public-corpus/` together with the source and rebuilt
+`frontend/streamlit_build/` assets so Streamlit can access the prepared index.
+The raw downloads and local run directories remain under the existing ignored
+paths. For a subsequent package, move the previous `data/public-corpus/` aside
+before running the packaging command with a new completed run.
+
+Website startup loads the saved index once through `st.cache_resource`.
+Incompatible or missing artifacts produce an error requesting a fresh package.
+The embedding model must be available in the host's model cache or downloaded
+on its first startup. The complete Spark preparation step runs locally before
+publication. Website requests rank the prepared documents and apply the
+selected subject filter.
+
+The page identifies this as a saved PySpark-prepared collection. Available
+filters cover Computer Science, Engineering, Medicine / biomedical, and Social
+Sciences. The biomedical filter includes the SciFact seed. This snapshot's
+OpenAlex supplement covers citation-ranked English works from 2015–2025.
+Publication metadata is shown where supplied by the source.
+
+Before publication, check both modes, subject filters, paper links, and copied
+references in the local preview. Hosting memory use still needs verification
+on Community Cloud. After pushing the package and rebuilt frontend, reboot the
+Streamlit app so its process loads the new backend and cached collection.
+
 ## AWS deployment demonstration
 
 The FastAPI backend has been deployed and verified on **AWS ECS Fargate** using
@@ -205,8 +249,9 @@ on-demand demonstration, separate from the Streamlit demo.
 The evidence explorer provides typed search requests, ranked passage cards,
 retrieval controls and a guided RAG workflow trace. The public Streamlit app
 hosts it through a Python component bridge; standalone local development uses
-FastAPI. Both interfaces use OpenAlex discovery through the same research
-request handler. The original sample/upload routes remain available locally.
+FastAPI. Both interfaces search the packaged PySpark-prepared collection through
+the same research request handler. The original sample/upload routes remain
+available locally.
 
 ### Research workflow
 
@@ -220,30 +265,22 @@ request handler. The original sample/upload routes remain available locally.
 5. Insufficient-evidence responses retain closest matches for exploration.
    Title-only records cannot serve as guided evidence.
 
-Search terms are sent to OpenAlex; do not submit personal or confidential text.
-The provider first selects up to 40 candidates; local hybrid scores only rank
-that pool, not the entire catalog. Missing abstracts limit evidence checks. A
-subject filter uses the primary OpenAlex topic classification and may omit
-interdisciplinary papers. Known retracted works are excluded by a provider filter;
-metadata is not independently verified. No full-text crawling is performed.
-
-The app deliberately uses **keyless access**. It does not configure API billing,
-read an OpenAlex API key, or use prepaid credit. Provider access/rate limits can
-interrupt discovery; the UI reports failures without silently changing collections.
-A shared in-memory cache holds up to 32 query/subject candidate sets for 30 minutes
-per entry. Queries and responses are not written to disk by this integration.
+Search requests use the saved corpus and prebuilt embeddings on the app server.
+Subject filters use the OpenAlex primary-field labels stored during collection.
+The biomedical filter also includes the original SciFact seed. Rankings are
+normalized against the prepared corpus. Publication details should be verified
+at the original source. Questions and responses are handled in memory.
 
 The standalone research routes are `/research/search` and `/research/ask/guided`.
 They accept `subject`: `all`, `computer-science`, `engineering`, `life-sciences`,
 `health-sciences`, `social-sciences`, or `physical-sciences`. The public component
 uses `/search` and `/ask/guided` internally with the same handler.
 
-**Evaluation scope:** SciFact remains an internal reproducible benchmark; its
-reported gains do not measure OpenAlex candidate discovery/ranking. The live
-candidate ranker uses positive BM25 IDF for small pools. The original 18-question
-sample-corpus evaluation also does not establish scientific-answer quality.
+**Evaluation scope:** SciFact remains the reproducible retrieval benchmark.
+The expanded collection has operational search checks recorded separately.
+The original 18-question sample-corpus evaluation covers development behavior.
 [Packaged SciFact attribution](data/scientific/README.md) ·
-[Live cross-subject integration checks](docs/evidence/openalex-live-smoke.json) ·
+[Expanded collection checks](docs/evidence/expanded-corpus.json) ·
 [OpenAlex API documentation](https://help.openalex.org/api/)
 
 ## Evaluation

@@ -133,7 +133,7 @@ def research_guided(request: ResearchRequest) -> dict[str, Any]:
 
 
 def research_request(path: str, request: ResearchRequest) -> dict[str, Any]:
-    # Same cross-subject catalog as the Streamlit app; existing API routes retain
+    # Same prepared collection as the Streamlit app; existing API routes retain
     # their local sample/upload corpus and Ollama behavior.
     from public_search import handle_request
     result = handle_request({'id': 'api-research', 'path': path,

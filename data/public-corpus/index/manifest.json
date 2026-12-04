@@ -1,0 +1,6 @@
+{
+  "fingerprint": "d663441fdf7ba1d0e17dde6aa6c976fc7cd0a342365db55f968583a6f4d0622d",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "document_count": 19978,
+  "dimensions": 384
+}

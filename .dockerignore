@@ -8,6 +8,8 @@ __pycache__
 venv
 .env
 data/index
+data/prepared
+data/collections
 data/uploaded_corpus.csv
 tests
 

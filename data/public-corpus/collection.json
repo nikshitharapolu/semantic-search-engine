@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "document_count": 19978,
+  "prepared_with": "PySpark",
+  "input_count": 20000,
+  "removed_count": 22,
+  "prepared_at": "2026-12-04T00:53:40.886873+00:00",
+  "files": {
+    "corpus.parquet/part-00000-f80c911d-dbb0-465a-89ca-984cc94f87bd-c000.snappy.parquet": "6de2378153ed69da0941b9070a3557f8076e2af9dea716b84bf410ffd1b31374",
+    "corpus.parquet/part-00001-f80c911d-dbb0-465a-89ca-984cc94f87bd-c000.snappy.parquet": "1fe6c881dcf2169407b1fb83c5d4e01be3a0874b4df64f7db9874476d0b0443d",
+    "index/embeddings.npy": "0b22cd063d4f4fae72577579d68f80bdd849d81e613004f5731305eca9a71384",
+    "index/manifest.json": "1a111f52cd5fa77a47b7f76538a0b72aeb09720925a0faa0ff71f23f74819665",
+    "preparation.json": "5427e602b384481220c3298f220ac6ff0e9013962d3a94fcea72c19e62647fef"
+  }
+}

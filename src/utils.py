@@ -22,7 +22,14 @@ def read_corpus(path: str) -> pd.DataFrame:
 
 
 class HybridSearchEngine:
-    def __init__(self, corpus_path: str, extra_corpus_path: str | None = None, index_dir: str | None = None):
+    def __init__(
+        self,
+        corpus_path: str,
+        extra_corpus_path: str | None = None,
+        index_dir: str | None = None,
+        require_prebuilt_index: bool = False,
+    ):
+        self.require_prebuilt_index = require_prebuilt_index
         frames = [read_corpus(corpus_path)]
         if extra_corpus_path:
             extra_path = Path(extra_corpus_path)
@@ -59,6 +66,8 @@ class HybridSearchEngine:
 
     def _load_or_create_embeddings(self, index_dir: str | None) -> np.ndarray:
         if not index_dir:
+            if self.require_prebuilt_index:
+                raise ValueError("A prebuilt index directory is required for serving.")
             return self._encode_corpus()
 
         directory = Path(index_dir)
@@ -69,11 +78,23 @@ class HybridSearchEngine:
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             embeddings = np.load(embeddings_path, allow_pickle=False)
-            if manifest.get("fingerprint") == fingerprint and embeddings.shape[0] == len(self.df):
+            valid = (
+                manifest.get("fingerprint") == fingerprint
+                and embeddings.ndim == 2
+                and embeddings.shape[0] == len(self.df)
+            )
+            if valid and self.require_prebuilt_index:
+                valid = (
+                    embeddings.shape[1] == self.model.get_sentence_embedding_dimension()
+                    and np.isfinite(embeddings).all()
+                )
+            if valid:
                 return embeddings
         except (FileNotFoundError, ValueError, json.JSONDecodeError, OSError):
             pass
 
+        if self.require_prebuilt_index:
+            raise ValueError("The prepared index is missing or incompatible. Package a completed pipeline run before serving it.")
         embeddings = self._encode_corpus()
         directory.mkdir(parents=True, exist_ok=True)
         np.save(embeddings_path, embeddings, allow_pickle=False)

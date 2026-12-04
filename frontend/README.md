@@ -1,6 +1,8 @@
 # Hybrid Search — React + TypeScript
 
-A research frontend for cross-subject paper discovery using OpenAlex. Standalone mode uses the
+A research frontend for the packaged PySpark-prepared research collection.
+Package a completed run using the repository README before starting the app.
+Standalone mode uses the
 FastAPI `/research/search` and `/research/ask/guided` routes. Original `/search`
 and `/ask/guided` routes retain their sample/upload corpus. Uses strict TypeScript,
 React state unions, runtime validation at the API boundary, cancellation of
@@ -72,13 +74,12 @@ streamlit run src/app.py
 ```
 
 Community Cloud should track `main`, with `src/app.py` as its entry point. A push
-to that branch triggers redeployment. This public mode uses keyless OpenAlex discovery, local hybrid candidate ranking,
-and retrieved abstracts. Query/subject candidate pools are cached in memory with
-a 30-minute TTL and a 32-entry cap; no query history is written to disk. Search
-terms are sent to OpenAlex, as explained in the UI. Provider limits can interrupt
-search; failures are surfaced without a silent collection fallback. It never calls
-Ollama, writes uploaded documents, starts AWS resources or enables LangSmith
-tracing. Resource limits and sleep behavior of the free hosting still apply.
+to that branch triggers redeployment. Commit the packaged `data/public-corpus/`
+artifacts with the source and rebuilt frontend. Reboot the hosted app after
+deployment so the running process loads the prepared backend and collection.
+This mode loads saved Parquet documents and precomputed embeddings, shared
+through Streamlit's resource cache. Search requests use the packaged collection.
+Resource limits and sleep behavior of the free hosting still apply.
 The prior Python-widget interface is retained at `src/legacy_app.py` for local use.
 
 The hosted configuration disables Streamlit file watching to avoid scanning

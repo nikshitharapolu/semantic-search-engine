@@ -3,13 +3,14 @@
 No AWS, LLM service, upload directory, or external tracing is required.
 """
 from typing import Callable, Any
+import json
 import math
 from openalex_search import CatalogUnavailableError
 
 
 def create_engine():
-    from openalex_search import OpenAlexSearchEngine
-    return OpenAlexSearchEngine()
+    from prepared_search import PreparedSearchEngine
+    return PreparedSearchEngine()
 
 
 def records(frame):
@@ -22,6 +23,19 @@ def records(frame):
             if isinstance(value, np.generic):
                 value = value.item()
             cleaned[key] = None if isinstance(value, float) and not math.isfinite(value) else value
+        authors = cleaned.get("authors")
+        if isinstance(authors, str):
+            try:
+                authors = json.loads(authors)
+            except ValueError:
+                authors = []
+        cleaned["authors"] = [name for name in authors if isinstance(name, str)] if isinstance(authors, list) else []
+        year = cleaned.get("publication_year")
+        if isinstance(year, str) and year.isdecimal():
+            cleaned["publication_year"] = int(year)
+        for key in ("doi", "source_url", "catalog_url", "venue"):
+            if cleaned.get(key) == "":
+                cleaned[key] = None
         result.append(cleaned)
     return result
 
@@ -37,6 +51,7 @@ def handle_request(request: dict, engine_factory: Callable[[], Any]) -> dict:
         if not isinstance(payload, dict):
             raise ValueError('Invalid search request.')
         from openalex_search import SUBJECTS, OpenAlexSearchEngine
+        from prepared_search import PreparedSearchEngine
         subject = payload.get('subject', 'all')
         if not isinstance(subject, str) or subject not in SUBJECTS:
             raise ValueError('Choose a supported subject.')
@@ -52,7 +67,7 @@ def handle_request(request: dict, engine_factory: Callable[[], Any]) -> dict:
         from langsmith import tracing_context
         with tracing_context(enabled=False):
             engine = engine_factory()
-            if isinstance(engine, OpenAlexSearchEngine):
+            if isinstance(engine, (OpenAlexSearchEngine, PreparedSearchEngine)):
                 engine = engine.for_subject(subject)
             if request['path'] == '/search':
                 frame = engine.search(question.strip(), alpha=alpha, top_k=top_k)

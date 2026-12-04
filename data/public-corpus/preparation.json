@@ -1,0 +1,58 @@
+{
+  "completed_at": "2026-12-04T00:53:40.886873+00:00",
+  "execution": "local PySpark ingestion pipeline",
+  "spark_version": "4.0.1",
+  "spark_master": "local[2]",
+  "python_version": "3.13.2",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "input": "data/collections/openalex-20k-20261203/corpus.csv.gz",
+  "input_sha256": "67ca0073c577f12474a5b6c047b774f57006555c817022eea4f1fead0b933019",
+  "output_run": "data/prepared/20261204T005224Z-fd2afa4b",
+  "parquet": "corpus.parquet",
+  "index": "index",
+  "deduplication": "Exact title + text equality, retaining the smallest document ID.",
+  "input_count": 20000,
+  "empty_removed_count": 0,
+  "duplicate_removed_count": 22,
+  "removed_count": 22,
+  "output_count": 19978,
+  "preparation_seconds": 5.643,
+  "index_build_seconds": 70.022,
+  "search_seconds": 0.601,
+  "total_seconds": 76.365,
+  "runtime_scope": "Includes Spark startup/shutdown, Parquet preparation, model loading, fresh index build and search. Excludes dependency installation.",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "indexed_document_count": 19978,
+  "parquet_bytes": 20197562,
+  "index_bytes": 30686524,
+  "peak_python_rss_mib": 1052.1,
+  "memory_scope": "Peak Python process resident memory. Excludes the separate Spark JVM and device-managed allocations.",
+  "query": "self attention transformer",
+  "search_results": [
+    {
+      "doc_id": "W3187418919",
+      "title": "A Survey on Vision Transformer",
+      "hybrid_score": 0.9696320020188014
+    },
+    {
+      "doc_id": "W3022265721",
+      "title": "Quantifying Attention Flow in Transformers",
+      "hybrid_score": 0.9544481082633214
+    },
+    {
+      "doc_id": "W3033529678",
+      "title": "Conv-Linformer: Boosting Linformer's Performance with Convolution in Small-Scale Settings",
+      "hybrid_score": 0.9530719522668363
+    },
+    {
+      "doc_id": "W3101045333",
+      "title": "MiniLM: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers",
+      "hybrid_score": 0.9269826788014901
+    },
+    {
+      "doc_id": "W4313007769",
+      "title": "CSWin Transformer: A General Vision Transformer Backbone with Cross-Shaped Windows",
+      "hybrid_score": 0.9237769985915614
+    }
+  ]
+}

@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 import sys
 
-# Research terms go to OpenAlex; external LLM tracing remains disabled.
+# Public searches use the packaged Spark-prepared collection.
 os.environ['LANGSMITH_TRACING'] = 'false'
 os.environ['LANGCHAIN_TRACING_V2'] = 'false'
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,8 +22,9 @@ if not (assets / 'index.html').is_file():
     st.error('Frontend build missing. Run npm --prefix frontend run build:streamlit, then restart the app.')
     st.stop()
 
-@st.cache_resource
-def public_engine():
+@st.cache_resource(max_entries=1)
+def public_engine(collection_version: str):
+    # Streamlit uses the manifest text as a cache key for the loaded collection.
     from public_search import create_engine
     return create_engine()
 
@@ -33,5 +34,7 @@ if isinstance(request, dict) and request.get('id') != st.session_state.get('last
     # The previous request is marked before execution to prevent duplicate work
     # during reruns. Component errors are returned to its own UI.
     st.session_state['last_search_id'] = request.get('id')
-    st.session_state['search_response'] = handle_request(request, public_engine)
+    manifest = Path(__file__).resolve().parents[1] / 'data/public-corpus/collection.json'
+    collection_version = manifest.read_text() if manifest.is_file() else 'missing'
+    st.session_state['search_response'] = handle_request(request, lambda: public_engine(collection_version))
     st.rerun()
