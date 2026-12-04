@@ -4,9 +4,9 @@
 fileWatcherType = "none"
 
 [theme]
-base = "dark"
-primaryColor = "#86a1bd"
-backgroundColor = "#202328"
-secondaryBackgroundColor = "#262d35"
-textColor = "#dedfe3"
+base = "light"
+primaryColor = "#254a66"
+backgroundColor = "#a5b5c3"
+secondaryBackgroundColor = "#f0ebdd"
+textColor = "#182b3a"
 font = "sans serif"
